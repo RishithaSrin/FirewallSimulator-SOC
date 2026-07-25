@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SOC Dashboard — Rishitha S</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',sans-serif;}
+    body{background:#060a14;color:#c8d8e8;min-height:100vh;}
+
+    /* NAV */
+    .nav{background:#080d1a;border-bottom:1px solid #1a2a3a;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;}
+    .nav-brand{display:flex;align-items:center;gap:12px;}
+    .nav-logo{width:38px;height:38px;background:linear-gradient(135deg,#0055cc,#00aaff);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+    .nav-title{font-size:15px;font-weight:700;color:#fff;}
+    .nav-sub{font-size:11px;color:#4a7a9a;margin-top:1px;}
+    .nav-right{display:flex;align-items:center;gap:20px;}
+    .live-badge{display:flex;align-items:center;gap:6px;background:#001a0a;border:1px solid #005522;padding:5px 12px;border-radius:20px;}
+    .live-dot{width:7px;height:7px;border-radius:50%;background:#00e676;box-shadow:0 0 8px #00e676;animation:pulse 1.5s infinite;}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+    .live-text{font-size:11px;color:#00e676;font-weight:600;}
+    .nav-time{font-size:11px;color:#3a5a7a;font-family:monospace;}
+
+    /* ALERT BAR */
+    .alert-bar{background:#1a0a00;border-bottom:1px solid #aa3300;padding:8px 24px;display:none;align-items:center;gap:10px;}
+    .alert-bar.show{display:flex;}
+    .alert-bar-icon{font-size:14px;}
+    .alert-bar-text{font-size:12px;color:#ff6622;flex:1;}
+    .alert-bar-close{font-size:12px;color:#aa3300;cursor:pointer;padding:2px 8px;border:1px solid #aa3300;border-radius:4px;}
+
+    /* STATS */
+    .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:#1a2a3a;border-bottom:1px solid #1a2a3a;}
+    .stat{background:#080d1a;padding:14px 20px;display:flex;align-items:center;gap:12px;}
+    .stat-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+    .stat-val{font-size:22px;font-weight:700;color:#fff;}
+    .stat-lbl{font-size:10px;color:#4a6a8a;margin-top:1px;text-transform:uppercase;letter-spacing:0.05em;}
+
+    /* TABS */
+    .tabs{display:flex;gap:0;background:#080d1a;border-bottom:1px solid #1a2a3a;padding:0 24px;}
+    .tab{padding:12px 20px;font-size:13px;cursor:pointer;color:#4a6a8a;border-bottom:2px solid transparent;display:flex;align-items:center;gap:6px;}
+    .tab.active{color:#00aaff;border-bottom-color:#00aaff;}
+    .tab:hover:not(.active){color:#8aaabb;}
+    .tab-badge{font-size:10px;padding:1px 6px;border-radius:8px;background:#330010;color:#ff4466;}
+
+    /* CONTENT */
+    .content{padding:20px 24px;display:none;}
+    .content.active{display:block;}
+    .grid-2{display:grid;grid-template-columns:1fr 380px;gap:16px;}
+    .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;}
+
+    /* PANELS */
+    .panel{background:#080d1a;border:1px solid #1a2a3a;border-radius:12px;overflow:hidden;margin-bottom:16px;}
+    .panel-head{padding:12px 18px;border-bottom:1px solid #1a2a3a;display:flex;align-items:center;justify-content:space-between;}
+    .panel-head-left{display:flex;align-items:center;gap:8px;}
+    .panel-dot{width:8px;height:8px;border-radius:50%;}
+    .panel-title{font-size:13px;font-weight:600;color:#fff;}
+    .panel-sub{font-size:11px;color:#4a6a8a;margin-top:1px;}
+    .panel-body{padding:16px 18px;}
+
+    /* TABLE */
+    .tbl{width:100%;border-collapse:collapse;}
+    .tbl th{padding:9px 16px;font-size:10px;font-weight:600;color:#2a5a7a;text-transform:uppercase;letter-spacing:0.07em;text-align:left;border-bottom:1px solid #1a2a3a;background:#060a14;}
+    .tbl td{padding:10px 16px;font-size:12px;border-bottom:1px solid #0d1525;}
+    .tbl tr:hover td{background:#0d1525;}
+    .mono{font-family:monospace;}
+
+    /* BADGES */
+    .badge{padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;}
+    .b-allow{background:#002215;color:#00e676;border:1px solid #004422;}
+    .b-deny{background:#1a0008;color:#ff4466;border:1px solid #440011;}
+    .b-tcp{background:#001228;color:#00aaff;border:1px solid #002255;font-size:10px;}
+    .b-udp{background:#0a1a00;color:#88dd00;border:1px solid #1a3300;font-size:10px;}
+    .b-any{background:#1a1a00;color:#ffaa00;border:1px solid #333300;font-size:10px;}
+    .b-critical{background:#330000;color:#ff2244;border:1px solid #660000;}
+    .b-warning{background:#1a1000;color:#ffaa00;border:1px solid #332200;}
+    .b-info{background:#001228;color:#00aaff;border:1px solid #002255;}
+    .b-clean{background:#002215;color:#00e676;border:1px solid #004422;}
+
+    /* FORMS */
+    .form-group{margin-bottom:12px;}
+    .form-label{font-size:10px;color:#4a6a8a;display:block;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.05em;}
+    .form-input, .form-select{width:100%;background:#060a14;border:1px solid #1a2a3a;color:#c8d8e8;padding:8px 11px;border-radius:7px;font-size:12px;}
+    .form-input:focus, .form-select:focus{outline:none;border-color:#0066cc;}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .btn{width:100%;padding:9px;border-radius:7px;border:none;font-size:12px;font-weight:600;cursor:pointer;}
+    .btn-blue{background:linear-gradient(135deg,#003899,#0055cc);color:#fff;}
+    .btn-green{background:linear-gradient(135deg,#005533,#008844);color:#fff;}
+    .btn-red{background:linear-gradient(135deg,#550011,#880022);color:#fff;}
+    .btn-orange{background:linear-gradient(135deg,#553300,#886600);color:#fff;}
+    .btn:hover{opacity:0.85;}
+
+    /* VERDICT */
+    .verdict{padding:16px;border-radius:10px;text-align:center;margin-top:12px;display:none;}
+    .v-allow{background:#001a0a;border:1px solid #004422;}
+    .v-deny{background:#1a0008;border:1px solid #440011;}
+    .v-icon{font-size:32px;margin-bottom:6px;}
+    .v-text{font-size:18px;font-weight:700;}
+    .v-allow .v-text{color:#00e676;}
+    .v-deny .v-text{color:#ff4466;}
+    .v-rule{font-size:11px;color:#4a6a8a;margin-top:4px;}
+
+    /* CHART */
+    .chart-wrap{padding:16px 18px;height:140px;display:flex;align-items:flex-end;gap:4px;}
+    .bar-group{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;}
+    .bar-stack{display:flex;flex-direction:column;justify-content:flex-end;width:100%;height:100px;}
+    .bar-allow{background:#00aa44;border-radius:3px 3px 0 0;transition:height 0.3s;}
+    .bar-deny{background:#cc2244;border-radius:3px 3px 0 0;transition:height 0.3s;}
+    .bar-lbl{font-size:9px;color:#3a5a7a;text-align:center;}
+
+    /* THREAT */
+    .threat-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #0d1525;}
+    .threat-item:last-child{border-bottom:none;}
+    .threat-icon{font-size:18px;flex-shrink:0;}
+    .threat-info{flex:1;}
+    .threat-title{font-size:12px;font-weight:600;color:#fff;}
+    .threat-sub{font-size:11px;color:#4a6a8a;margin-top:2px;}
+    .threat-time{font-size:10px;color:#3a5a7a;flex-shrink:0;}
+
+    /* DLP */
+    .dlp-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #0d1525;}
+    .dlp-item:last-child{border-bottom:none;}
+    .dlp-pattern{font-size:11px;font-family:monospace;color:#ffaa00;flex:1;}
+    .dlp-match{font-size:11px;color:#ff4466;}
+
+    /* LOG */
+    .log{padding:12px 18px;max-height:200px;overflow-y:auto;font-family:monospace;font-size:11px;}
+    .log-row{padding:3px 0;border-bottom:1px solid #0a1020;display:flex;gap:8px;}
+    .log-time{color:#3a5a7a;flex-shrink:0;}
+    .log-msg{flex:1;}
+    .log-row.allow .log-msg{color:#00e676;}
+    .log-row.deny .log-msg{color:#ff4466;}
+    .log-row.threat .log-msg{color:#ffaa00;}
+    .log-row.dlp .log-msg{color:#ff8844;}
+
+    .remove-btn{background:transparent;border:1px solid #330010;color:#ff4466;padding:3px 8px;border-radius:5px;font-size:10px;cursor:pointer;}
+    .remove-btn:hover{background:#330010;}
+    .empty{text-align:center;padding:30px;color:#2a4a6a;font-size:12px;}
+
+    /* MINI STAT */
+    .mini-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;}
+    .mini-stat{background:#060a14;border:1px solid #1a2a3a;border-radius:8px;padding:10px;text-align:center;}
+    .mini-val{font-size:18px;font-weight:700;color:#fff;}
+    .mini-lbl{font-size:10px;color:#4a6a8a;margin-top:2px;}
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-brand">
+    <div class="nav-logo">🛡️</div>
+    <div>
+      <div class="nav-title">Security Operations Center</div>
+      <div class="nav-sub">Developed by Rishitha S &nbsp;·&nbsp; Skyhigh Ready &nbsp;·&nbsp; v2.0</div>
+    </div>
+  </div>
+  <div class="nav-right">
+    <div class="live-badge"><div class="live-dot"></div><span class="live-text">LIVE</span></div>
+    <div class="nav-time" id="clock">--:--:--</div>
+  </div>
+</nav>
+
+<!-- ALERT BAR -->
+<div class="alert-bar" id="alertBar">
+  <span class="alert-bar-icon">🚨</span>
+  <span class="alert-bar-text" id="alertBarText">Threat detected</span>
+  <span class="alert-bar-close" onclick="document.getElementById('alertBar').classList.remove('show')">Dismiss</span>
+</div>
+
+<!-- STATS -->
+<div class="stats">
+  <div class="stat">
+    <div class="stat-icon" style="background:#001228;">📋</div>
+    <div><div class="stat-val" id="sRules">22</div><div class="stat-lbl">Active Rules</div></div>
+  </div>
+  <div class="stat">
+    <div class="stat-icon" style="background:#002215;">✅</div>
+    <div><div class="stat-val" id="sAllow" style="color:#00e676;">0</div><div class="stat-lbl">Packets Allowed</div></div>
+  </div>
+  <div class="stat">
+    <div class="stat-icon" style="background:#1a0008;">🚫</div>
+    <div><div class="stat-val" id="sDeny" style="color:#ff4466;">0</div><div class="stat-lbl">Packets Blocked</div></div>
+  </div>
+  <div class="stat">
+    <div class="stat-icon" style="background:#1a0800;">🚨</div>
+    <div><div class="stat-val" id="sThreats" style="color:#ffaa00;">0</div><div class="stat-lbl">Threats Detected</div></div>
+  </div>
+  <div class="stat">
+    <div class="stat-icon" style="background:#1a0500;">🔍</div>
+    <div><div class="stat-val" id="sDLP" style="color:#ff8844;">0</div><div class="stat-lbl">DLP Alerts</div></div>
+  </div>
+  <div class="stat">
+    <div class="stat-icon" style="background:#001a1a;">⚡</div>
+    <div><div class="stat-val" id="sTotal" style="color:#00cccc;">0</div><div class="stat-lbl">Total Simulated</div></div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="showTab('firewall',this)">🛡️ Firewall Rules</div>
+  <div class="tab" onclick="showTab('simulate',this)">⚡ Packet Simulator</div>
+  <div class="tab" onclick="showTab('threats',this)">🚨 Threat Intel <span class="tab-badge" id="threatBadge">0</span></div>
+  <div class="tab" onclick="showTab('dlp',this)">🔍 DLP Scanner</div>
+  <div class="tab" onclick="showTab('log',this)">📋 Activity Log</div>
+</div>
+
+<!-- TAB: FIREWALL -->
+<div class="content active" id="tab-firewall">
+  <div class="grid-2">
+    <div>
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-head-left">
+            <div class="panel-dot" style="background:#0066cc;"></div>
+            <div><div class="panel-title">Active Firewall Rules</div><div class="panel-sub">Evaluated in priority order — lower number wins</div></div>
+          </div>
+          <button class="btn btn-blue" style="width:auto;padding:5px 14px;font-size:11px;" onclick="loadRules()">Refresh</button>
+        </div>
+        <table class="tbl">
+          <thead><tr><th>Priority</th><th>IP Address</th><th>Port</th><th>Protocol</th><th>Action</th><th>Remove</th></tr></thead>
+          <tbody id="rulesBody"><tr><td colspan="6" class="empty">Loading rules...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div>
+      <div class="panel">
+        <div class="panel-head"><div class="panel-head-left"><div class="panel-dot" style="background:#0066cc;"></div><div><div class="panel-title">Add New Rule</div></div></div></div>
+        <div class="panel-body">
+          <div class="form-group"><label class="form-label">IP Address (* for any)</label><input class="form-input" id="aIp" value="*"></div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Port (-1 for any)</label><input class="form-input" id="aPort" type="number" value="-1"></div>
+            <div class="form-group"><label class="form-label">Protocol</label><select class="form-select" id="aProto"><option>TCP</option><option>UDP</option><option value="*">ANY</option></select></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Action</label><select class="form-select" id="aAction"><option value="ALLOW">ALLOW</option><option value="DENY">DENY</option></select></div>
+            <div class="form-group"><label class="form-label">Priority</label><input class="form-input" id="aPriority" type="number" value="5"></div>
+          </div>
+          <button class="btn btn-blue" onclick="addRule()">+ Add Rule</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div class="panel-head-left"><div class="panel-dot" style="background:#ff4466;"></div><div><div class="panel-title">Remove Rule</div></div></div></div>
+        <div class="panel-body">
+          <div class="form-group"><label class="form-label">Priority Number</label><input class="form-input" id="rPriority" type="number" placeholder="e.g. 2"></div>
+          <button class="btn btn-red" onclick="removeRule()">Remove Rule</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: SIMULATE -->
+<div class="content" id="tab-simulate">
+  <div class="grid-2">
+    <div>
+      <div class="panel">
+        <div class="panel-head"><div class="panel-head-left"><div class="panel-dot" style="background:#00e676;"></div><div><div class="panel-title">Packet Simulator</div><div class="panel-sub">Test any packet against your active ruleset</div></div></div></div>
+        <div class="panel-body">
+          <div class="form-group"><label class="form-label">Source IP Address</label><input class="form-input" id="sIp" value="192.168.1.1"></div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Port</label><input class="form-input" id="sPort" type="number" value="80"></div>
+            <div class="form-group"><label class="form-label">Protocol</label><select class="form-select" id="sProto"><option>TCP</option><option>UDP</option></select></div>
+          </div>
+          <div class="form-group"><label class="form-label">Payload (optional — for DLP scan)</label><input class="form-input" id="sPayload" placeholder="e.g. my card is 4532-1234-5678-9012"></div>
+          <button class="btn btn-green" onclick="simulatePacket()">▶ Simulate Packet</button>
+          <div class="verdict" id="verdict">
+            <div class="v-icon" id="vIcon"></div>
+            <div class="v-text" id="vText"></div>
+            <div class="v-rule" id="vRule"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- QUICK TESTS -->
+      <div class="panel">
+        <div class="panel-head"><div class="panel-head-left"><div class="panel-dot" style="background:#ffaa00;"></div><div><div class="panel-title">Quick Attack Simulations</div><div class="panel-sub">One-click known attack scenarios</div></div></div></div>
+        <div class="panel-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button class="btn btn-orange" onclick="quickTest('185.220.101.1',80,'TCP','')">TOR Exit Node</button>
+            <button class="btn btn-orange" onclick="quickTest('45.33.32.156',22,'TCP','')">Port Scanner</button>
+            <button class="btn btn-orange" onclick="quickTest('10.0.0.5',23,'TCP','')">Telnet Attempt</button>
+            <button class="btn btn-orange" onclick="quickTest('192.168.1.5',445,'TCP','')">SMB Attack</button>
+            <button class="btn btn-orange" onclick="quickTest('10.0.0.1',22,'TCP','')">Admin SSH</button>
+            <button class="btn btn-orange" onclick="quickTest('*',443,'TCP','4532123456789012 secret')">DLP Trigger</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRAFFIC CHART -->
+    <div>
+      <div class="panel">
+        <div class="panel-head"><div class="panel-head-left"><div class="panel-dot" style="background:#00cccc;"></div><div><div class="panel-title">Live Traffic Chart</div><div class="panel-sub">Last 10 simulations</div></div></div></div>
+        <div class="chart-wrap" id="chartWrap">
+          <div class="empty" style="width:100%;">No traffic yet — simulate a packet</div>
+        </div>
+        <div style="display:flex;gap:16px;padding:8px 18px;border-top:1px solid #1a2a3a;">
+          <div style="display:flex;align-items:center;gap:5px;font-size:11px;color:#4a6a8a;"><div style="width:10px;height:10px;background:#00aa44;border-radius:2px;"></div>Allow</div>
+          <div style="display:flex;align-items:center;gap:5px;font-size:11px;color:#4a6a8a;"><div style="width:10px;height:10px;background:#cc2244;border-radius:2px;"></div>Deny</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><div class="panel-head-left"><div class="panel-dot" style="background:#ffaa00;"></div><div><div class="panel-title">Session Stats</div></div></div></div>
+        <div class="panel-body">
+          <div class="mini-stats">
+            <div class="mini-stat"><div class="mini-val" id="mAllow" style="color:#00e676;">0</div><div class="mini-lbl">Allowed</div></div>
+            <div class="mini-stat"><div class="mini-val" id="mDeny" style="color:#ff4466;">0</div><div class="mini-lbl">Blocked</div></div>
+            <div class="mini-stat"><div class="mini-val" id="mThreats" style="color:#ffaa00;">0</div><div class="mini-lbl">Threats</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: THREATS -->
+<div class="content" id="tab-threats">
+  <div class="grid-2">
+    <div>
+      <div class="panel">
+        <div class="panel-head"><div class="panel-head-left"><div class="panel-dot" style="background:#ff4466;"></div><div><div class="panel-title">Threat Intelligence Feed</div><div class="panel-sub">Auto-detected from packet simulations</div></div></div></div>
+        <div class="panel-body" id="threatList"><div class="empty">No threats detected yet — simulate some packets</div></div>
+      </div>
+    </div>
+    <div>
+      <div class="panel">
+        <div class="panel-head"><div class="panel-head-left"><div class="panel-dot" style="background:#ffaa00;"></div><div><div class="panel-title">Known Threat IPs</div><div class="panel-sub">Blocked by default rules</div></div></div></div>
+        <div class="panel-body">
+          <table class="tbl">
+            <thead><tr><th>IP Address</th><th>Type</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">185.220.101.1</td><td>TOR Exit Node</td><td><span class="badge b-deny">Blocked</span></td></tr>
+              <tr><td class="mono">45.33.32.156</td><td>Port Scanner</td><td><span class="badge b-deny">Blocked</span></td></tr>
+              <tr><td class="mono">198.20.69.74</td><td>Shodan Crawler</td><td><span class="badge b-deny">Blocked</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div class="panel-head-left"><div class="panel-dot" style="background:#ff8844;"></div><div><div class="panel-title">Dangerous Ports Monitored</div></div></div></div>
+        <div class="panel-body">
+          <table class="tbl">
+            <thead><tr><th>Port</th><th>Service</th><th>Risk</th></tr></thead>
+            <tbody>
+              <tr><td>23</td><td>Telnet</td><td><span class="badge b-critical">Critical</span></td></tr>
+              <tr><td>445</td><td>SMB</td><td><span class="badge b-critical">Critical</span></td></tr>
+              <tr><td>21</td><td>FTP</td><td><span class="badge b-warning">High</span></td></tr>
+              <tr><td>3389</td><td>RDP</td><td><span class="badge b-warning">High</span></td></tr>
+              <tr><td>1433</td><td>MSSQL</td><td><span class="badge b-warning">High</span></td></tr>
+              <tr><td>3306</td><td>MySQL</td><td><span class="badge b-info">Medium</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: DLP -->
+<div class="content" id="tab-dlp">
+  <div class="grid-2">
+    <div>
+      <div class="panel">
+        <div class="panel-head"><div class="panel-head-left"><div class="panel-dot" style="background:#ff8844;"></div><div><div class="panel-title">DLP Scanner</div><div class="panel-sub">Detect sensitive data patterns in payloads</div></div></div></div>
+        <div class="panel-body">
+          <div class="form-group"><label class="form-label">Enter payload to scan</label><textarea class="form-input" id="dlpInput" rows="4" placeholder="Paste any text — e.g. email content, API response, file content..."></textarea></div>
+          <button class="btn btn-orange" onclick="scanDLP()">🔍 Scan for Sensitive Data</button>
+          <div id="dlpResult" style="margin-top:12px;display:none;">
+            <div class="panel-head" style="margin-top:8px;border-radius:8px 8px 0 0;"><div class="panel-title">Scan Results</div></div>
+            <div id="dlpResultBody" style="padding:12px;background:#060a14;border:1px solid #1a2a3a;border-radius:0 0 8px 8px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="panel">
+        <div class="panel-head"><div class="panel-head-left"><div class="panel-dot" style="background:#ff8844;"></div><div><div class="panel-title">DLP Patterns Monitored</div></div></div></div>
+        <div class="panel-body">
+          <table class="tbl">
+            <thead><tr><th>Pattern</th><th>Type</th><th>Risk</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">4[0-9]{15}</td><td>Visa Card</td><td><span class="badge b-critical">Critical</span></td></tr>
+              <tr><td class="mono">5[1-5][0-9]{14}</td><td>Mastercard</td><td><span class="badge b-critical">Critical</span></td></tr>
+              <tr><td class="mono">[0-9]{3}-[0-9]{2}-[0-9]{4}</td><td>SSN</td><td><span class="badge b-critical">Critical</span></td></tr>
+              <tr><td class="mono">password\s*[:=]</td><td>Password</td><td><span class="badge b-warning">High</span></td></tr>
+              <tr><td class="mono">api[_-]?key</td><td>API Key</td><td><span class="badge b-warning">High</span></td></tr>
+              <tr><td class="mono">[a-z0-9+_.-]+@[a-z]+\.[a-z]+</td><td>Email</td><td><span class="badge b-info">Medium</span></td></tr>
+              <tr><td class="mono">confidential|secret|private</td><td>Keywords</td><td><span class="badge b-info">Medium</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div class="panel-head-left"><div class="panel-dot" style="background:#ff8844;"></div><div><div class="panel-title">DLP Alert History</div></div></div></div>
+        <div class="panel-body" id="dlpHistory"><div class="empty">No DLP alerts yet</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: LOG -->
+<div class="content" id="tab-log">
+  <div class="panel">
+    <div class="panel-head">
+      <div class="panel-head-left"><div class="panel-dot" style="background:#00aaff;"></div><div><div class="panel-title">Activity Log</div><div class="panel-sub">Complete record of all events this session</div></div></div>
+      <button class="btn btn-red" style="width:auto;padding:5px 14px;font-size:11px;" onclick="clearLog()">Clear Log</button>
+    </div>
+    <div class="log" id="activityLog"><div class="log-row"><span class="log-time">--:--:--</span><span class="log-msg" style="color:#3a5a7a;">SOC Dashboard initialized. Awaiting events...</span></div></div>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:8080';
+let allowCount=0, denyCount=0, threatCount=0, dlpCount=0;
+let chartData=[];
+let threats=[];
+let dlpAlerts=[];
+
+// CLOCK
+setInterval(()=>{
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString();
+},1000);
+
+// TABS
+function showTab(id, el){
+  document.querySelectorAll('.content').forEach(c=>c.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  el.classList.add('active');
+}
+
+// LOAD RULES
+async function loadRules(){
+  try{
+    const res = await fetch(API+'/rules');
+    const rules = await res.json();
+    const tbody = document.getElementById('rulesBody');
+    if(rules.length===0){
+      tbody.innerHTML='<tr><td colspan="6" class="empty">No rules defined</td></tr>';
+    } else {
+      tbody.innerHTML = rules.map(r=>`
+        <tr>
+          <td style="color:#0088ff;font-weight:700;" class="mono">#${r.priority}</td>
+          <td class="mono">${r.ip}</td>
+          <td class="mono">${r.port===-1?'ANY':r.port}</td>
+          <td><span class="badge ${r.protocol==='TCP'?'b-tcp':r.protocol==='UDP'?'b-udp':'b-any'}">${r.protocol==='*'?'ANY':r.protocol}</span></td>
+          <td><span class="badge ${r.allow?'b-allow':'b-deny'}">${r.allow?'ALLOW':'DENY'}</span></td>
+          <td><button class="remove-btn" onclick="removeByPriority(${r.priority})">✕</button></td>
+        </tr>`).join('');
+    }
+    document.getElementById('sRules').textContent = rules.length;
+  } catch(e){
+    document.getElementById('rulesBody').innerHTML='<tr><td colspan="6" class="empty" style="color:#ff4466;">Cannot connect to Java server. Make sure FirewallServer is running.</td></tr>';
+  }
+}
+
+// ADD RULE
+async function addRule(){
+  await fetch(API+'/add',{method:'POST',body:`ip=${document.getElementById('aIp').value}&port=${document.getElementById('aPort').value}&protocol=${document.getElementById('aProto').value}&action=${document.getElementById('aAction').value}&priority=${document.getElementById('aPriority').value}`});
+  addLog('info',`Rule added: [P${document.getElementById('aPriority').value}] ${document.getElementById('aAction').value} ${document.getElementById('aIp').value}`);
+  loadRules();
+}
+
+// REMOVE RULE
+async function removeRule(){
+  removeByPriority(document.getElementById('rPriority').value);
+}
+async function removeByPriority(p){
+  await fetch(API+'/remove',{method:'POST',body:`priority=${p}`});
+  addLog('info',`Rule #${p} removed`);
+  loadRules();
+}
+
+// SIMULATE
+async function simulatePacket(){
+  const ip = document.getElementById('sIp').value;
+  const port = document.getElementById('sPort').value;
+  const proto = document.getElementById('sProto').value;
+  const payload = document.getElementById('sPayload').value;
+  await runSimulation(ip, port, proto, payload);
+}
+
+async function quickTest(ip, port, proto, payload){
+  document.getElementById('sIp').value = ip;
+  document.getElementById('sPort').value = port;
+  document.getElementById('sProto').value = proto;
+  document.getElementById('sPayload').value = payload;
+  showTab('simulate', document.querySelectorAll('.tab')[1]);
+  await runSimulation(ip, port, proto, payload);
+}
+
+async function runSimulation(ip, port, proto, payload){
+  try{
+    const res = await fetch(API+'/simulate',{method:'POST',body:`ip=${ip}&port=${port}&protocol=${proto}`});
+    const data = await res.json();
+    const verdict = data.verdict;
+    const matchedRule = data.matchedRule || 'Default DENY';
+
+    // Show verdict
+    const box = document.getElementById('verdict');
+    box.style.display='block';
+    box.className='verdict '+(verdict==='ALLOW'?'v-allow':'v-deny');
+    document.getElementById('vIcon').textContent = verdict==='ALLOW'?'✅':'🚫';
+    document.getElementById('vText').textContent = verdict;
+    document.getElementById('vRule').textContent = 'Matched: '+matchedRule;
+
+    // Stats
+    if(verdict==='ALLOW') allowCount++; else denyCount++;
+    document.getElementById('sAllow').textContent = allowCount;
+    document.getElementById('sDeny').textContent = denyCount;
+    document.getElementById('sTotal').textContent = allowCount+denyCount;
+    document.getElementById('mAllow').textContent = allowCount;
+    document.getElementById('mDeny').textContent = denyCount;
+
+    // Chart
+    chartData.push({allow: verdict==='ALLOW', label: port+''});
+    if(chartData.length>10) chartData.shift();
+    updateChart();
+
+    // Log
+    addLog(verdict==='ALLOW'?'allow':'deny', `${ip}:${port} (${proto}) → ${verdict} [${matchedRule}]`);
+
+    // Threat detection
+    detectThreats(ip, port, proto, verdict);
+
+    // DLP scan payload
+    if(payload) scanPayload(payload, ip);
+
+  } catch(e){
+    alert('Cannot connect to Java server. Make sure FirewallServer is running on port 8080.');
+  }
+}
+
+// THREAT DETECTION
+function detectThreats(ip, port, proto, verdict){
+  const dangerPorts = {23:'Telnet',21:'FTP',445:'SMB',1433:'MSSQL',137:'NetBIOS',3389:'RDP (External)'};
+  const knownBad = ['185.220.101.1','45.33.32.156','198.20.69.74'];
+  let threat = null;
+
+  if(knownBad.includes(ip)){
+    threat = {icon:'🕵️',title:'Known Malicious IP Detected',sub:`${ip} is a known threat actor — blocked`,level:'critical'};
+  } else if(dangerPorts[port]){
+    threat = {icon:'⚠️',title:`Dangerous Port Access: ${dangerPorts[port]}`,sub:`${ip} attempted access on port ${port} — ${verdict}`,level:'warning'};
+  } else if(verdict==='DENY' && port < 1024){
+    threat = {icon:'🔒',title:'Blocked System Port Access',sub:`${ip} tried to reach system port ${port}`,level:'info'};
+  }
+
+  if(threat){
+    threatCount++;
+    document.getElementById('sThreats').textContent = threatCount;
+    document.getElementById('mThreats').textContent = threatCount;
+    document.getElementById('threatBadge').textContent = threatCount;
+    threats.unshift({...threat, time: new Date().toLocaleTimeString()});
+    if(threats.length>20) threats.pop();
+    updateThreatList();
+    addLog('threat',`THREAT: ${threat.title} — ${ip}:${port}`);
+    showAlert(`${threat.icon} ${threat.title} — ${ip}:${port}`);
+  }
+}
+
+function updateThreatList(){
+  const el = document.getElementById('threatList');
+  if(threats.length===0){ el.innerHTML='<div class="empty">No threats detected yet</div>'; return; }
+  el.innerHTML = threats.map(t=>`
+    <div class="threat-item">
+      <div class="threat-icon">${t.icon}</div>
+      <div class="threat-info">
+        <div class="threat-title">${t.title}</div>
+        <div class="threat-sub">${t.sub}</div>
+      </div>
+      <div>
+        <div class="threat-time">${t.time}</div>
+        <span class="badge ${t.level==='critical'?'b-critical':t.level==='warning'?'b-warning':'b-info'}" style="margin-top:4px;display:block;text-align:center;">${t.level}</span>
+      </div>
+    </div>`).join('');
+}
+
+// DLP SCANNER
+const DLP_PATTERNS = [
+  {regex:/4[0-9]{15}/g, name:'Visa Card Number', level:'critical'},
+  {regex:/5[1-5][0-9]{14}/g, name:'Mastercard Number', level:'critical'},
+  {regex:/\b[0-9]{3}-[0-9]{2}-[0-9]{4}\b/g, name:'SSN', level:'critical'},
+  {regex:/password\s*[:=]\s*\S+/gi, name:'Password Exposed', level:'high'},
+  {regex:/api[_-]?key\s*[:=]\s*\S+/gi, name:'API Key Exposed', level:'high'},
+  {regex:/[a-z0-9+_.-]+@[a-z0-9.-]+\.[a-z]{2,}/gi, name:'Email Address', level:'medium'},
+  {regex:/\b(confidential|secret|private|classified)\b/gi, name:'Sensitive Keyword', level:'medium'},
+  {regex:/\b4[0-9]{3}[\s-]?[0-9]{4}[\s-]?[0-9]{4}[\s-]?[0-9]{4}\b/g, name:'Credit Card (formatted)', level:'critical'},
+];
+
+function scanDLP(){
+  const text = document.getElementById('dlpInput').value;
+  scanPayload(text, 'Manual scan');
+}
+
+function scanPayload(text, source){
+  const results=[];
+  DLP_PATTERNS.forEach(p=>{
+    const matches = text.match(p.regex);
+    if(matches) results.push({name:p.name, count:matches.length, level:p.level, sample:matches[0].substring(0,20)+'...'});
+  });
+
+  const resultEl = document.getElementById('dlpResult');
+  const resultBody = document.getElementById('dlpResultBody');
+
+  if(results.length>0){
+    dlpCount += results.length;
+    document.getElementById('sDLP').textContent = dlpCount;
+    resultEl.style.display='block';
+    resultBody.innerHTML = results.map(r=>`
+      <div class="dlp-item">
+        <span class="dlp-pattern">${r.name}</span>
+        <span style="font-size:11px;color:#4a6a8a;">${r.count} match(es)</span>
+        <span class="badge ${r.level==='critical'?'b-critical':r.level==='high'?'b-warning':'b-info'}">${r.level}</span>
+      </div>`).join('');
+
+    // Add to history
+    dlpAlerts.unshift({source, results, time: new Date().toLocaleTimeString()});
+    updateDLPHistory();
+    addLog('dlp',`DLP ALERT: ${results.length} sensitive pattern(s) found in traffic from ${source}`);
+    showAlert(`🔍 DLP Alert: ${results.map(r=>r.name).join(', ')} detected in traffic`);
+  } else if(text.length>0){
+    resultEl.style.display='block';
+    resultBody.innerHTML='<div style="color:#00e676;font-size:13px;text-align:center;padding:12px;">✅ No sensitive data patterns detected</div>';
+  }
+}
+
+function updateDLPHistory(){
+  const el = document.getElementById('dlpHistory');
+  if(dlpAlerts.length===0){ el.innerHTML='<div class="empty">No DLP alerts yet</div>'; return; }
+  el.innerHTML = dlpAlerts.slice(0,5).map(a=>`
+    <div class="dlp-item">
+      <div style="flex:1;">
+        <div style="font-size:12px;color:#ff8844;font-weight:600;">${a.results.map(r=>r.name).join(', ')}</div>
+        <div style="font-size:11px;color:#4a6a8a;margin-top:2px;">Source: ${a.source}</div>
+      </div>
+      <div style="font-size:10px;color:#3a5a7a;">${a.time}</div>
+    </div>`).join('');
+}
+
+// CHART
+function updateChart(){
+  const wrap = document.getElementById('chartWrap');
+  if(chartData.length===0) return;
+  const max = Math.max(...chartData.map((_,i)=>i+1), 1);
+  wrap.innerHTML = chartData.map((d,i)=>`
+    <div class="bar-group">
+      <div class="bar-stack">
+        <div class="${d.allow?'bar-allow':'bar-deny'}" style="height:${60+Math.random()*30}px;"></div>
+      </div>
+      <div class="bar-lbl">${d.label}</div>
+    </div>`).join('');
+}
+
+// LOG
+function addLog(type, msg){
+  const log = document.getElementById('activityLog');
+  const time = new Date().toLocaleTimeString();
+  log.innerHTML = `<div class="log-row ${type}"><span class="log-time">[${time}]</span><span class="log-msg">${msg}</span></div>` + log.innerHTML;
+}
+
+function clearLog(){
+  document.getElementById('activityLog').innerHTML = '<div class="log-row"><span class="log-time">--:--:--</span><span class="log-msg" style="color:#3a5a7a;">Log cleared.</span></div>';
+}
+
+// ALERT BAR
+function showAlert(msg){
+  const bar = document.getElementById('alertBar');
+  document.getElementById('alertBarText').textContent = msg;
+  bar.classList.add('show');
+  setTimeout(()=>bar.classList.remove('show'), 5000);
+}
+
+// INIT
+loadRules();
+setInterval(loadRules, 5000);
+</script>
+</body>
+</html>
