@@ -1,18 +1,23 @@
 # Firewall Rule Simulator — SOC Dashboard
 
 **Developed by:** Rishitha S  
-**Version:** 2.0 | Skyhigh Ready  
+**Version:** 2.0 
 **Tech Stack:** Java, HTML, CSS, JavaScript  
 
 ---
 
 ## What This Project Does
 
-A full Security Operations Center (SOC) dashboard that simulates enterprise 
-firewall rule enforcement with real-time threat detection and DLP scanning.
+Built a Java-based Security Operations Center (SOC) dashboard that simulates enterprise firewall rule enforcement with real-time threat detection and DLP scanning.
 
-Built to demonstrate how security policy engines work at a code level — 
-directly mirroring what Skyhigh Security's SSE platform does at enterprise scale.
+Key features:
+- Priority-based allow/deny rule engine with two-pass IP matching logic
+- 22 enterprise-grade firewall rules including malicious IP blocking
+- DLP scanner detecting credit cards, SSNs, passwords and API keys in network payloads using regex pattern matching
+- Real-time threat intelligence feed with severity classification (critical/warning/info)
+- Live traffic visualization and complete activity audit log
+- REST API backend (Java HTTP server) + dark-themed SOC dashboard frontend
+- 10 JUnit tests covering edge cases — all passing
 
 ---
 
