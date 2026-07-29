@@ -106,7 +106,6 @@ java -jar lib/junit-platform-console-standalone-1.9.3.jar
 
 ## Connection to Real-World Security
 
-This Project              Skyhigh SSE
 Firewall rule engine  ->  Cloud Firewall
 DLP payload scanner   ->  Data Loss Prevention
 Threat IP blocking    ->  Threat Protection
@@ -121,4 +120,3 @@ Traditional firewalls only protect the network perimeter. This SOC dashboard
 demonstrates data-aware security — protecting based on WHAT the traffic contains
 (DLP) and WHO is sending it (threat intelligence), not just WHERE it is going.
 
-This is exactly the problem Skyhigh Security solves at enterprise scale.
